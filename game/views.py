@@ -8,7 +8,7 @@ from django.core.files.base import ContentFile
 from django.core.files.images import ImageFile
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import redirect, render
-from django.views.decorators.clickjacking import xframe_options_sameorigin
+from django.views.decorators.clickjacking import xframe_options_sameorigin, xframe_options_exempt
 from django.views.decorators.csrf import csrf_exempt
 from django.contrib.auth import get_user_model, login
 from django.templatetags.static import static
@@ -161,6 +161,7 @@ def simple(request):
 def debug(request):
     return render(request, 'game/debug.html')
 
+@xframe_options_exempt
 def test(request):
     return render(request, 'game/test.html')
 

@@ -1,82 +1,57 @@
-{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ready Player Me Character Animation</title>
-    <style>
-        body { margin: 0; }
-        canvas { display: block; }
-    </style>
+    <title>Microphone Streaming</title>
+    <script>
+        // Initialize microphone and send audio data to Unity
+        function startMicrophone() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                console.error("Microphone access is not supported in this browser.");
+                return;
+            }
+
+            navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+                console.log("Microphone access granted.");
+
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const source = audioContext.createMediaStreamSource(stream);
+                const processor = audioContext.createScriptProcessor(1024, 1, 1);
+
+                processor.onaudioprocess = function (event) {
+                    const inputBuffer = event.inputBuffer.getChannelData(0); // Get audio samples
+                    const samples = Array.from(inputBuffer); // Convert Float32Array to standard array
+
+                    // Convert samples to Base64 for transmission
+                    const uint8Array = new Uint8Array(inputBuffer.buffer);
+                    const base64Audio = btoa(String.fromCharCode(...uint8Array));
+
+                    // Send audio data to Unity using Vuplex
+                    if (typeof vpSync !== "undefined") {
+                        vpSync.postMessage(JSON.stringify({ type: "audio", payload: base64Audio }));
+                    } else {
+                        console.error("vpSync is not defined. Make sure this is running in a Unity WebGL build.");
+                    }
+                };
+
+                source.connect(processor);
+                processor.connect(audioContext.destination);
+            }).catch(function (err) {
+                console.error("Microphone access error: ", err);
+            });
+        }
+
+        // Automatically start the microphone when the page loads
+        window.onload = function () {
+            startMicrophone();
+        };
+    </script>
 </head>
 <body>
-    <script type="module">
-        import * as THREE from "{% static 'three/three.module.min.js' %}";
-        import { dct } from "{% static 'main/dct.js' %}";
-        import { OrbitControls } from "{% static 'three/OrbitControls.js' %}"; // Import OrbitControls
-
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-const renderer = new THREE.WebGLRenderer();
-
-renderer.setSize(window.innerWidth, window.innerHeight);
-document.body.appendChild(renderer.domElement);
-
-const geometry = new THREE.BoxGeometry();
-const material = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
-const cube = new THREE.Mesh(geometry, material);
-scene.add(cube);
-
-const cube2 = new THREE.Mesh(geometry, material);
-scene.add(cube2);
-
-cube2.position.z = -5;
-camera.position.z = 5;
-
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.dampingFactor = 0.25;
-
-
-const renderer2 = new THREE.WebGLRenderer();
-
-// const mapCamera = new THREE.OrthographicCamera( -25, 25, 25, -25, 10, 1000 );
-const mapCamera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-mapCamera.position.z = 5;
-
-renderer2.setSize(window.innerWidth, window.innerHeight);
-document.body.appendChild(renderer2.domElement);
-
-const stream = renderer2.domElement.captureStream();
-
-const video = document.createElement('video');
-video.srcObject = stream;
-// Mute is often required to ensure video can play without user interaction
-// video.muted = true; 
-video.play();
-
-const videoTexture = new THREE.VideoTexture(video);
-videoTexture.minFilter = THREE.LinearFilter;
-videoTexture.magFilter = THREE.LinearFilter;
-videoTexture.format = THREE.RGBAFormat;
-
-const geometry2 = new THREE.PlaneGeometry(5, 5);
-const material2 = new THREE.MeshBasicMaterial({ map: videoTexture });
-const mesh = new THREE.Mesh(geometry2, material2);
-mesh.position.x = 5;
-scene.add(mesh);
-
-
-function animate() {
-    requestAnimationFrame(animate);
-    controls.update();
-    renderer.render(scene, camera);
-    renderer2.render(scene, mapCamera);
-    cube2.position.z += 0.1;
-}
-
-animate();
-    </script>
+    <h1>Microphone Streaming</h1>
+    <p>This page handles microphone input and streams audio data to Unity via Vuplex.</p>
+    <p>If you encounter issues, check the browser console for logs.</p>
 </body>
 </html>
+

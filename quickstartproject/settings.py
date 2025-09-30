@@ -106,6 +106,7 @@ MIDDLEWARE = [
     "allauth.account.middleware.AccountMiddleware",
 
     'quickstartproject.middleware.ServerStartTimeMiddleware',
+    'quickstartproject.middleware.PermissionsPolicyMiddleware',
 ]
 
 ROOT_URLCONF = 'quickstartproject.urls'

@@ -13,3 +13,10 @@ class ServerStartTimeMiddleware(MiddlewareMixin):
         # When the middleware is loaded, the server is considered started
         global server_start_time
         server_start_time = datetime.datetime.now()
+
+
+class PermissionsPolicyMiddleware(MiddlewareMixin):
+    def process_response(self, request, response):
+        # Allow microphone access only for this domain
+        response['Permissions-Policy'] = 'microphone=(self)'
+        return response
